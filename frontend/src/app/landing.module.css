@@ -1,0 +1,454 @@
+.landingContainer {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background-color: var(--color-bg-primary);
+}
+
+/* Header */
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  width: 100%;
+  background: rgba(247, 246, 242, 0.85);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.navContainer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 1200px;
+  height: 5rem;
+  margin: 0 auto;
+  padding: 0 2rem;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.logoIcon {
+  font-size: 1.25rem;
+  color: var(--color-brand-primary);
+}
+
+.logoText {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 1.25rem;
+  letter-spacing: -0.01em;
+  color: var(--color-text-primary);
+}
+
+.logoHighlight {
+  color: var(--color-brand-primary);
+  font-weight: 800;
+}
+
+.navLinks {
+  display: none;
+  gap: 2.5rem;
+}
+
+@media (min-width: 768px) {
+  .navLinks {
+    display: flex;
+  }
+}
+
+.navLink {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  font-weight: 500;
+  transition: color var(--transition-fast);
+}
+
+.navLink:hover {
+  color: var(--color-brand-primary);
+}
+
+.navActions {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+/* Hero Section - Editorial magazine style */
+.heroSection {
+  display: grid;
+  grid-template-columns: 1fr;
+  align-items: center;
+  gap: 6rem; /* 30% more space */
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 8rem 2rem;
+}
+
+@media (min-width: 1024px) {
+  .heroSection {
+    grid-template-columns: 1.1fr 0.9fr;
+    padding: 11rem 2rem;
+  }
+}
+
+.heroContent {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.tagline {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  color: var(--color-brand-primary);
+  background-color: var(--color-brand-muted);
+  padding: 0.375rem 1rem;
+  border-radius: var(--radius-full);
+  margin-bottom: 2rem;
+  border: 1px solid rgba(67, 107, 104, 0.08);
+}
+
+.taglineDot {
+  width: 6px;
+  height: 6px;
+  background-color: var(--color-brand-primary);
+  border-radius: var(--radius-full);
+}
+
+.heroTitle {
+  font-size: 3rem;
+  line-height: 1.1;
+  margin-bottom: 2rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--color-text-primary);
+}
+
+@media (min-width: 640px) {
+  .heroTitle {
+    font-size: 4.25rem; /* Hero headings should dominate */
+  }
+}
+
+.heroSubtitle {
+  font-size: 1.125rem;
+  color: var(--color-text-secondary);
+  margin-bottom: 3rem;
+  max-width: 540px;
+  line-height: 1.7;
+  font-weight: 400;
+}
+
+.heroCtas {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  width: 100%;
+}
+
+@media (min-width: 640px) {
+  .heroCtas {
+    flex-direction: row;
+    width: auto;
+  }
+}
+
+/* Showcase Panel - Layered composition with natural float */
+.showcaseWrapper {
+  display: flex;
+  justify-content: center;
+  position: relative;
+}
+
+.showcaseCard {
+  width: 100%;
+  max-width: 440px;
+  background-color: #FFFFFF !important;
+  border-radius: var(--radius-lg);
+  padding: 2.25rem;
+  box-shadow: 0 30px 60px rgba(67, 107, 104, 0.06) !important;
+  animation: floatCard 6s ease-in-out infinite;
+  border: 1px solid rgba(67, 107, 104, 0.04) !important;
+}
+
+@keyframes floatCard {
+  0% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-12px) rotate(0.5deg); }
+  100% { transform: translateY(0px) rotate(0deg); }
+}
+
+.showcaseHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--color-border);
+  padding-bottom: 1.25rem;
+  margin-bottom: 1.5rem;
+}
+
+.showcaseDocInfo {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.docIcon {
+  font-size: 1.5rem;
+}
+
+.docTitle {
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.docVersion {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.sectionHeading {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+  margin-bottom: 1rem;
+  letter-spacing: 0.08em;
+}
+
+/* Premium suggestion cards as annotation styles with left accent strips */
+.showcaseGaps {
+  margin-bottom: 2rem;
+}
+
+.showcaseList {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.showcaseItem {
+  display: flex;
+  gap: 0.75rem;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+  background-color: var(--color-bg-primary);
+  padding: 0.875rem 1rem;
+  border-radius: 12px;
+  border-left: 3px solid #C25E5E; /* Left accent strip for gaps */
+  line-height: 1.5;
+  box-shadow: 0 2px 8px rgba(67, 107, 104, 0.02);
+}
+
+.bulletRed {
+  display: none; /* Strip handles it */
+}
+
+.skillsContainer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.skillTag {
+  font-size: var(--font-size-xs);
+  font-weight: 500;
+  background-color: var(--color-bg-secondary);
+  color: var(--color-brand-primary);
+  padding: 0.375rem 0.75rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(67, 107, 104, 0.06);
+}
+
+/* Features Section */
+.featuresSection {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 8rem 2rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.sectionHeader {
+  text-align: center;
+  margin-bottom: 5rem;
+}
+
+.sectionTitle {
+  font-size: 2.25rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin-bottom: 1rem;
+}
+
+.sectionSubtitle {
+  font-size: 1.05rem;
+  color: var(--color-text-secondary);
+  max-width: 580px;
+  margin: 0 auto;
+  line-height: 1.6;
+}
+
+.featuresGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 2.5rem;
+}
+
+@media (min-width: 768px) {
+  .featuresGrid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.featureCard {
+  padding: 3rem 2.25rem !important;
+  background-color: #FFFFFF !important;
+}
+
+.featureIcon {
+  font-size: 1.75rem;
+  margin-bottom: 1.5rem;
+}
+
+.featureTitle {
+  font-size: 1.125rem;
+  font-weight: 700;
+  margin-bottom: 1rem;
+}
+
+.featureDescription {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  line-height: 1.7;
+}
+
+/* Pricing Section */
+.pricingSection {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 8rem 2rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.pricingGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 3rem;
+  max-width: 860px;
+  margin: 0 auto;
+}
+
+@media (min-width: 768px) {
+  .pricingGrid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.pricingCard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 3.5rem 2.5rem !important;
+  background-color: #FFFFFF !important;
+}
+
+.proCard {
+  border-color: rgba(67, 107, 104, 0.16) !important;
+  box-shadow: 0 20px 48px rgba(67, 107, 104, 0.08) !important;
+}
+
+.popBadge {
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: #FFFFFF;
+  background-color: var(--color-brand-primary);
+  padding: 0.35rem 1rem;
+  border-radius: var(--radius-full);
+  letter-spacing: 0.08em;
+  box-shadow: 0 4px 12px rgba(67, 107, 104, 0.2);
+}
+
+.priceName {
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin-bottom: 1.5rem;
+  color: var(--color-text-primary);
+}
+
+.priceContainer {
+  display: flex;
+  align-items: baseline;
+  margin-bottom: 2rem;
+}
+
+.priceVal {
+  font-size: 3.5rem;
+  font-weight: 800;
+  color: var(--color-text-primary);
+  font-family: var(--font-heading);
+  line-height: 1;
+}
+
+.pricePeriod {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  margin-left: 0.25rem;
+}
+
+.priceDesc {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  margin-bottom: 2.5rem;
+  line-height: 1.6;
+}
+
+.priceBenefits {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-bottom: 3.5rem;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  flex: 1;
+}
+
+.priceBenefits li {
+  display: flex;
+  align-items: center;
+}
+
+.priceCta {
+  width: 100%;
+}
+
+.wFull {
+  width: 100%;
+}
+
+/* Footer */
+.footer {
+  margin-top: auto;
+  border-top: 1px solid var(--color-border);
+  padding: 3rem 2rem;
+  text-align: center;
+}
+
+.footerText {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}

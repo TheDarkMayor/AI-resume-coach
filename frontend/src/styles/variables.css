@@ -1,0 +1,57 @@
+@font-face {
+  font-family: 'heming variable font';
+  src: url('./Heming Variable/Heming Variable.ttf') format('truetype');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  /* Core Theme Colors (Premium Light - Career Studio) */
+  --color-bg-primary: #F7F6F2;
+  --color-bg-secondary: #EFEDE8;
+  --color-bg-tertiary: #E5E2DC;
+  --color-border: rgba(67, 107, 104, 0.08);
+  --color-border-hover: rgba(67, 107, 104, 0.16);
+
+  --color-text-primary: #262626;
+  --color-text-secondary: #737373;
+  --color-text-muted: #8C8C8C;
+
+  /* Brand Accents */
+  --color-brand-primary: #436B68;
+  --color-brand-hover: #345451;
+  --color-brand-glow: rgba(67, 107, 104, 0.05);
+  --color-brand-muted: rgba(67, 107, 104, 0.12);
+
+  /* State Colors */
+  --color-success: #8DAA8A;
+  --color-success-bg: rgba(141, 170, 138, 0.1);
+  --color-warning: #E9C98A;
+  --color-warning-bg: rgba(233, 201, 138, 0.1);
+  --color-error: #C25E5E;
+  --color-error-bg: rgba(194, 94, 94, 0.08);
+  --color-info: #5E8BC2;
+  --color-info-bg: rgba(94, 139, 194, 0.08);
+
+  /* Typography */
+  --font-sans: 'heming variable font', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  --font-heading: 'heming variable font', 'Outfit', var(--font-sans);
+
+  /* Sizing Constants */
+  --radius-sm: 8px;
+  --radius-md: 16px;
+  --radius-lg: 24px; /* 24px radius for premium card surfaces */
+  --radius-full: 9999px;
+
+  /* Shadows (Extremely soft layered shadows) */
+  --shadow-sm: 0 2px 8px rgba(67, 107, 104, 0.02);
+  --shadow-md: 0 8px 24px rgba(67, 107, 104, 0.03);
+  --shadow-lg: 0 16px 40px rgba(67, 107, 104, 0.05);
+  --shadow-glow: 0 0 20px rgba(67, 107, 104, 0.02);
+
+  /* Transitions */
+  --transition-fast: 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-normal: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-slow: 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}

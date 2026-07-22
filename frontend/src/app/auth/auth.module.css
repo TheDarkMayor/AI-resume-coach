@@ -1,0 +1,136 @@
+.authContainer {
+  display: flex;
+  min-height: 100vh;
+  width: 100vw;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--color-bg-primary);
+  background-image: 
+    radial-gradient(at 0% 0%, rgba(79, 70, 229, 0.1) 0px, transparent 50%),
+    radial-gradient(at 100% 100%, rgba(16, 185, 129, 0.05) 0px, transparent 50%);
+  padding: 1.5rem;
+}
+
+.authCard {
+  width: 100%;
+  max-width: 440px;
+  padding: 2rem;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg), 0 0 40px rgba(0, 0, 0, 0.4);
+}
+
+.authHeader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin-bottom: 2rem;
+}
+
+.authTitle {
+  font-size: var(--font-size-xl);
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+}
+
+.authSubtitle {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+.authForm {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.forgotPassword {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: -0.25rem;
+}
+
+.authLink {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+}
+
+.authLink:hover {
+  color: var(--color-brand-primary);
+}
+
+.submitBtn {
+  width: 100%;
+  margin-top: 0.5rem;
+}
+
+.authFooter {
+  display: flex;
+  justify-content: center;
+  margin-top: 1.5rem;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+.authLinkHighlighted {
+  color: var(--color-brand-primary);
+  font-weight: 600;
+}
+
+.authLinkHighlighted:hover {
+  color: var(--color-brand-hover);
+  text-decoration: underline;
+}
+
+/* Alert States */
+.errorAlert {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  background-color: var(--color-error-bg);
+  border: 1px solid var(--color-error);
+  border-radius: var(--radius-md);
+  margin-bottom: 1.5rem;
+}
+
+.errorIcon {
+  font-size: var(--font-size-base);
+  color: var(--color-error);
+}
+
+.errorText {
+  font-size: var(--font-size-xs);
+  color: var(--color-error);
+  font-weight: 500;
+  margin: 0;
+}
+
+.successAlert {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  background-color: var(--color-success-bg);
+  border: 1px solid var(--color-success);
+  border-radius: var(--radius-md);
+  margin-bottom: 1.5rem;
+}
+
+.successIcon {
+  font-size: var(--font-size-base);
+  color: var(--color-success);
+  font-weight: bold;
+}
+
+.successText {
+  font-size: var(--font-size-xs);
+  color: var(--color-success);
+  font-weight: 500;
+  margin: 0;
+}
+
+.emailHighlight {
+  font-weight: 600;
+  color: var(--color-text-primary);
+}

@@ -1,0 +1,97 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  width: 100%;
+}
+
+.label {
+  font-family: var(--font-sans);
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  color: var(--color-text-secondary);
+}
+
+.inputWrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.input {
+  width: 100%;
+  font-family: var(--font-sans);
+  font-size: var(--font-size-sm);
+  padding: 0.625rem 0.875rem;
+  background-color: var(--color-bg-secondary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-text-primary);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.input:focus {
+  border-color: var(--color-brand-primary);
+  box-shadow: 0 0 0 3px var(--color-brand-glow);
+}
+
+/* Prefixes & Suffixes */
+.prefixIcon, .suffixIcon {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-muted);
+  width: 2.25rem;
+  height: 100%;
+  pointer-events: none;
+}
+
+.prefixIcon {
+  left: 0;
+}
+
+.suffixIcon {
+  right: 0;
+}
+
+.input.hasPrefix {
+  padding-left: 2.25rem;
+}
+
+.input.hasSuffix {
+  padding-right: 2.25rem;
+}
+
+/* Error States */
+.hasError .input {
+  border-color: var(--color-error);
+}
+
+.hasError .input:focus {
+  box-shadow: 0 0 0 3px var(--color-error-bg);
+}
+
+.errorText {
+  font-family: var(--font-sans);
+  font-size: var(--font-size-xs);
+  font-weight: 500;
+  color: var(--color-error);
+}
+
+.helperText {
+  font-family: var(--font-sans);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+/* Disabled States */
+.disabled {
+  opacity: 0.6;
+}
+
+.disabled .input {
+  cursor: not-allowed;
+  background-color: var(--color-bg-primary);
+}

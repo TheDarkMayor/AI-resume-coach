@@ -1,0 +1,302 @@
+generator client {
+  provider = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────────────────────
+// IDENTITY & PROFILE
+// ─────────────────────────────────────────
+
+model User {
+  id            String   @id @default(uuid())
+  email         String   @unique
+  passwordHash  String
+  emailVerified Boolean  @default(false)
+  deletedAt     DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  profile         Profile?
+  resumes         Resume[]
+  jobDescriptions JobDescription[]
+  subscription    Subscription?
+  auditLogs       AuditLog[]
+
+  @@index([email])
+  @@map("users")
+}
+
+model Profile {
+  id          String   @id @default(uuid())
+  userId      String   @unique
+  fullName    String
+  avatarUrl   String?
+  headline    String?
+  linkedinUrl String?
+  updatedAt   DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("profiles")
+}
+
+// ─────────────────────────────────────────
+// EMAIL TOKENS
+// ─────────────────────────────────────────
+
+model EmailToken {
+  id        String         @id @default(uuid())
+  userId    String
+  token     String         @unique
+  type      EmailTokenType
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime       @default(now())
+
+  @@index([token])
+  @@index([userId])
+  @@map("email_tokens")
+}
+
+enum EmailTokenType {
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
+}
+
+// ─────────────────────────────────────────
+// REFRESH TOKENS
+// ─────────────────────────────────────────
+
+model RefreshToken {
+  id        String    @id @default(uuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+  @@index([tokenHash])
+  @@map("refresh_tokens")
+}
+
+// ─────────────────────────────────────────
+// RESUME & VERSIONING
+// ─────────────────────────────────────────
+
+model Resume {
+  id        String   @id @default(uuid())
+  userId    String
+  title     String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user     User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  versions ResumeVersion[]
+
+  @@index([userId])
+  @@map("resumes")
+}
+
+model ResumeVersion {
+  id            String   @id @default(uuid())
+  resumeId      String
+  versionNumber Int
+  storageKey    String
+  fileSize      Int
+  mimeType      String
+  parsedText    String?
+  createdAt     DateTime @default(now())
+
+  resume      Resume       @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+  analyses    AIAnalysis[]
+  matchScores MatchScore[]
+
+  @@unique([resumeId, versionNumber])
+  @@index([resumeId])
+  @@map("resume_versions")
+}
+
+// ─────────────────────────────────────────
+// AI ANALYSIS
+// ─────────────────────────────────────────
+
+enum AnalysisStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+model AIAnalysis {
+  id           String         @id @default(uuid())
+  versionId    String
+  status       AnalysisStatus @default(PENDING)
+  modelUsed    String?
+  scoreOverall Int?
+  skillsFound  String[]
+  gaps         String[]
+  suggestions  Json?
+  tokensUsed   Int?
+  latencyMs    Int?
+  errorMessage String?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  version ResumeVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+
+  @@index([versionId])
+  @@map("ai_analyses")
+}
+
+// ─────────────────────────────────────────
+// JOB DESCRIPTIONS & MATCH SCORES
+// ─────────────────────────────────────────
+
+model JobDescription {
+  id           String   @id @default(uuid())
+  userId       String
+  title        String
+  company      String?
+  rawText      String
+  parsedSkills String[]
+  createdAt    DateTime @default(now())
+
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  matchScores MatchScore[]
+
+  @@index([userId])
+  @@map("job_descriptions")
+}
+
+enum MatchStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+model MatchScore {
+  id          String     @id @default(uuid())
+  versionId   String
+  jobDescId   String
+  status      MatchStatus @default(PENDING)
+  score       Int?
+  breakdown   Json?
+  suggestions Json?
+  errorMessage String?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  version ResumeVersion  @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  jobDesc JobDescription @relation(fields: [jobDescId], references: [id], onDelete: Cascade)
+
+  @@unique([versionId, jobDescId])
+  @@index([versionId])
+  @@index([jobDescId])
+  @@map("match_scores")
+}
+
+// ─────────────────────────────────────────
+// SUBSCRIPTIONS & BILLING
+// ─────────────────────────────────────────
+
+model Plan {
+  id            String   @id @default(uuid())
+  name          String   @unique
+  priceMonthly  Int
+  priceYearly   Int
+  resumeLimit   Int
+  aiCredits     Int
+  storageBytes  BigInt
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+
+  subscriptions Subscription[]
+
+  @@map("plans")
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  PAST_DUE
+  CANCELED
+  TRIALING
+  PAUSED
+}
+
+model Subscription {
+  id                 String             @id @default(uuid())
+  userId             String             @unique
+  planId             String
+  status             SubscriptionStatus @default(TRIALING)
+  creditsUsed        Int                @default(0)
+  currentPeriodStart DateTime
+  currentPeriodEnd   DateTime
+  cancelAtPeriodEnd  Boolean            @default(false)
+  stripeSubId        String?            @unique
+  stripeCustomerId   String?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan     Plan      @relation(fields: [planId], references: [id])
+  invoices Invoice[]
+
+  @@index([userId])
+  @@index([stripeSubId])
+  @@map("subscriptions")
+}
+
+enum InvoiceStatus {
+  DRAFT
+  OPEN
+  PAID
+  VOID
+  UNCOLLECTIBLE
+}
+
+model Invoice {
+  id              String        @id @default(uuid())
+  subscriptionId  String
+  amountCents     Int
+  currency        String        @default("usd")
+  status          InvoiceStatus @default(DRAFT)
+  stripeInvoiceId String?       @unique
+  paidAt          DateTime?
+  createdAt       DateTime      @default(now())
+
+  subscription Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+
+  @@index([subscriptionId])
+  @@map("invoices")
+}
+
+// ─────────────────────────────────────────
+// AUDIT LOG
+// ─────────────────────────────────────────
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  userId    String?
+  action    String
+  entity    String?
+  entityId  String?
+  ipAddress String?
+  userAgent String?
+  metadata  Json?
+  createdAt DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([action])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
