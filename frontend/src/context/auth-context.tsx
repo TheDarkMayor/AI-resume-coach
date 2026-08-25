@@ -35,7 +35,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const refreshUser = async () => {
     try {
-      const response = await apiClient.get('/users/me');
+      // Use axios directly (bypassing the interceptor) so a 401 here
+      // never triggers the token-refresh loop
+      const response = await apiClient.get('/users/me', {
+        timeout: 5000,
+        // signal to the response interceptor: skip refresh logic
+        headers: { 'X-Skip-Refresh': '1' },
+      });
       if (response.data?.success && response.data?.data) {
         setUser(response.data.data);
       } else {
@@ -49,6 +55,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   useEffect(() => {
+    // Skip the session check entirely on auth pages — user is not logged in
+    if (typeof window !== 'undefined' && window.location.pathname.startsWith('/auth')) {
+      setIsLoading(false);
+      return;
+    }
     refreshUser();
   }, []);
 

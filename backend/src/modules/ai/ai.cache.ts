@@ -79,11 +79,22 @@ export const aiCache = {
   },
 
   // ─── Cache stats (for monitoring) ──────────────────────
-
+  // Uses SCAN instead of KEYS to avoid blocking Redis on large keyspaces
   async getCacheStats(): Promise<{ analysisKeys: number; matchKeys: number }> {
+    async function countKeys(pattern: string): Promise<number> {
+      let count = 0
+      let cursor = '0'
+      do {
+        const [nextCursor, keys] = await redis.scan(cursor, 'MATCH', pattern, 'COUNT', 100)
+        cursor = nextCursor
+        count += keys.length
+      } while (cursor !== '0')
+      return count
+    }
+
     const [analysisKeys, matchKeys] = await Promise.all([
-      redis.keys('ai:analysis:*').then((k) => k.length),
-      redis.keys('ai:match:*').then((k) => k.length),
+      countKeys('ai:analysis:*'),
+      countKeys('ai:match:*'),
     ])
     return { analysisKeys, matchKeys }
   },

@@ -8,7 +8,7 @@ import { logger } from '../../shared/utils/logger'
 import { stripHtml } from '../../shared/utils/sanitize'
 
 function sanitizeForLog(str: string): string {
-  return stripHtml(str).replace(/[\r\n\t]/g, ' ').slice(0, 500)
+  return stripHtml(str).replace(/[\r\n\t\x00-\x1F\x7F]/g, ' ').slice(0, 500)
 }
 
 export function startMatchWorker() {
@@ -72,9 +72,9 @@ export function startMatchWorker() {
   )
 
   worker.on('failed', async (job, err) => {
-    // Sanitize error message before logging — prevents log injection (CWE-117)
     const safeMessage = sanitizeForLog(err.message)
-    logger.error({ jobId: job?.id, errorMessage: safeMessage }, 'Match job permanently failed')
+    const safeJobId = job?.id ? sanitizeForLog(job.id) : undefined
+    logger.error({ jobId: safeJobId, errorMessage: safeMessage }, 'Match job permanently failed')
 
     if (job?.data.matchId) {
       await prisma.matchScore

@@ -19,18 +19,21 @@ export function auditLog(options: AuditOptions) {
         const userId = (req as AuthenticatedRequest).user?.id
         const entityId = options.getEntityId?.(req)
 
-        prisma.auditLog
-          .create({
-            data: {
-              userId,
-              action: options.action,
-              entity: options.entity,
-              entityId,
-              ipAddress: req.ip,
-              userAgent: req.headers['user-agent'],
-            },
-          })
-          .catch((err) => logger.error({ err }, 'Failed to write audit log'))
+        // Defer to after response is sent — avoids adding latency to the response path
+        setImmediate(() => {
+          prisma.auditLog
+            .create({
+              data: {
+                userId,
+                action: options.action,
+                entity: options.entity,
+                entityId,
+                ipAddress: req.ip,
+                userAgent: req.headers['user-agent'],
+              },
+            })
+            .catch((err) => logger.error({ err }, 'Failed to write audit log'))
+        })
       }
 
       return originalJson(body)

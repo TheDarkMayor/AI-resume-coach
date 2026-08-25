@@ -1,4 +1,7 @@
 services:
+  # NOTE: secrets are NOT hardcoded here. Docker Compose automatically loads
+  # them from the `.env` file in this directory (see .env.example).
+  # NEVER commit real keys — create .env locally and fill in your own values.
   postgres:
     image: postgres:17-alpine
     container_name: ai_resume_coach_db
@@ -8,7 +11,6 @@ services:
       POSTGRES_DB: ai_resume_coach
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./backend/setup.sql:/docker-entrypoint-initdb.d/setup.sql
     ports:
       - '5432:5432'
     healthcheck:
@@ -41,9 +43,11 @@ services:
       dockerfile: Dockerfile
     container_name: ai_resume_coach_backend
     environment:
-      NODE_ENV: development
+      NODE_ENV: production
       PORT: 4000
-      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/ai_resume_coach
+      # Inside the compose network the DB host is the `postgres` service,
+      # not localhost. Set DATABASE_URL in .env accordingly for Docker runs.
+      DATABASE_URL: ${DATABASE_URL:-postgresql://postgres:postgres@postgres:5432/ai_resume_coach}
       REDIS_URL: redis://redis:6379
       API_BASE_URL: http://backend:4000
       FRONTEND_URL: http://localhost:3000
@@ -51,12 +55,12 @@ services:
       JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-change-me-refresh-secret-min-32-chars}
       JWT_ACCESS_EXPIRES_IN: 15m
       JWT_REFRESH_EXPIRES_IN: 7d
-      GROQ_API_KEY: ${GROQ_API_KEY:-your_groq_api_key_here}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
       GROQ_MODEL: ${GROQ_MODEL:-llama-3.3-70b-versatile}
       GROQ_MAX_TOKENS: ${GROQ_MAX_TOKENS:-2000}
       STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-sk-change-me}
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-whsec-change-me}
-      RESEND_API_KEY: ${RESEND_API_KEY:-re-change-me}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
       EMAIL_FROM: noreply@airesumecoach.com
       S3_BUCKET_NAME: ${S3_BUCKET_NAME:-ai-resume-coach-files}
       S3_REGION: ${S3_REGION:-us-east-1}
@@ -65,6 +69,8 @@ services:
       S3_ENDPOINT: "${S3_ENDPOINT:-}"
       RATE_LIMIT_WINDOW_MS: 900000
       RATE_LIMIT_MAX_REQUESTS: 100
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
     ports:
       - '4000:4000'
     depends_on:
@@ -75,33 +81,28 @@ services:
     networks:
       - ai_resume_coach
     volumes:
-      - ./backend/src:/app/src
       - uploads_data:/app/uploads
-    develop:
-      watch:
-        - path: ./backend/src
-          action: rebuild
 
   frontend:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:4000/api/v1
+        NEXT_PUBLIC_GOOGLE_CLIENT_ID: 775416119694-m1n0bneekpcrnsv4hvt341iavhebucsu.apps.googleusercontent.com
     container_name: ai_resume_coach_frontend
     environment:
-      NODE_ENV: development
+      NODE_ENV: production
       NEXT_PUBLIC_API_URL: http://localhost:4000/api/v1
+      NEXT_PUBLIC_GOOGLE_CLIENT_ID: 775416119694-m1n0bneekpcrnsv4hvt341iavhebucsu.apps.googleusercontent.com
+      HOSTNAME: '0.0.0.0'
+      PORT: 3000
     ports:
       - '3000:3000'
     depends_on:
       - backend
     networks:
       - ai_resume_coach
-    volumes:
-      - ./frontend/src:/app/src
-    develop:
-      watch:
-        - path: ./frontend/src
-          action: rebuild
 
 volumes:
   postgres_data:

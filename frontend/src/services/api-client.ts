@@ -62,11 +62,13 @@ apiClient.interceptors.response.use(
 
     const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean };
 
-    // Never attempt refresh for login, register, or refresh endpoints
+    // Never attempt refresh for login, register, refresh, or requests that opted out
     if (
       originalRequest.url?.includes('/auth/login') ||
       originalRequest.url?.includes('/auth/register') ||
-      originalRequest.url?.includes('/auth/refresh')
+      originalRequest.url?.includes('/auth/refresh') ||
+      originalRequest.url?.includes('/auth/google') ||
+      originalRequest.headers?.['X-Skip-Refresh']
     ) {
       return Promise.reject(error);
     }

@@ -6,11 +6,14 @@ import { useRouter } from 'next/navigation';
 import { Input } from '../../../components/ui/input';
 import { Button } from '../../../components/ui/button';
 import { Card } from '../../../components/ui/card';
-import { apiClient } from '../../../services/api-client';
+import { apiClient, setAccessToken } from '../../../services/api-client';
+import { useAuth } from '../../../context/auth-context';
+import { GoogleButton } from '../../../components/ui/google-button';
 import styles from '../auth.module.css';
 
 export default function SignupPage() {
   const router = useRouter();
+  const { login } = useAuth();
 
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
@@ -53,8 +56,16 @@ export default function SignupPage() {
       });
 
       if (response.data?.success) {
-        // Redirect to email verification screen passing email as search param
-        router.push(`/auth/verify-email?email=${encodeURIComponent(email)}`);
+        if (response.data.data?.accessToken) {
+          setAccessToken(response.data.data.accessToken);
+          if (response.data.data?.user) {
+            login(response.data.data.user);
+          }
+          router.push('/dashboard');
+        } else {
+          const devToken = response.data.data?.devToken ? `&token=${encodeURIComponent(response.data.data.devToken)}` : '';
+          router.push(`/auth/verify-email?email=${encodeURIComponent(email)}${devToken}`);
+        }
       } else {
         setError(response.data?.error?.message || 'Registration failed. Please try again.');
       }
@@ -74,6 +85,12 @@ export default function SignupPage() {
         <div className={styles.authHeader}>
           <h1 className={styles.authTitle}>Create Account</h1>
           <p className={styles.authSubtitle}>Start getting premium AI feedback today</p>
+        </div>
+
+        <GoogleButton text="Sign up with Google" />
+
+        <div className={styles.divider}>
+          <span>or sign up with email</span>
         </div>
 
         {error && (

@@ -31,10 +31,16 @@ export function csrfProtection(req: Request, _res: Response, next: NextFunction)
     return next()
   }
 
-  const allowedOrigin = config.app.frontendUrl.replace(/\/$/, '')
+  const allowedOrigins = new Set([
+    config.app.frontendUrl.replace(/\/$/, ''),
+    'http://localhost:3000',
+    'http://127.0.0.1:3000',
+    'http://localhost:3001',
+    'http://127.0.0.1:3001',
+  ])
   const requestOrigin = source.replace(/\/$/, '')
 
-  if (requestOrigin !== allowedOrigin) {
+  if (!allowedOrigins.has(requestOrigin)) {
     return next(AppError.forbidden(`CSRF check failed: origin ${requestOrigin} not allowed`))
   }
 

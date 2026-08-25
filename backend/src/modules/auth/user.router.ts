@@ -4,6 +4,7 @@ import { prisma } from '../../shared/utils/prisma'
 import { sendSuccess } from '../../shared/utils/response'
 import { authenticate, AuthenticatedRequest } from '../../shared/middleware/authenticate'
 import { validate } from '../../shared/middleware/validate'
+import { csrfProtection } from '../../shared/middleware/csrfProtection'
 import { AppError } from '../../shared/errors/AppError'
 import bcrypt from 'bcryptjs'
 
@@ -43,6 +44,7 @@ router.get('/me', async (req: Request, res: Response, next: NextFunction) => {
 
 router.patch(
   '/me/profile',
+  csrfProtection,
   validate(updateProfileSchema),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
@@ -59,6 +61,7 @@ router.patch(
 
 router.delete(
   '/me',
+  csrfProtection,
   validate(deleteAccountSchema),
   async (req: Request, res: Response, next: NextFunction) => {
     try {

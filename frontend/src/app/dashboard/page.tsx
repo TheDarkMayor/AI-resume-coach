@@ -2,12 +2,11 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { useQuery } from '@tanstack/react-query';
 import { Card } from '../../components/ui/card';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import { ScoreDial } from '../../components/ui/score-dial';
-import { apiClient } from '../../services/api-client';
+import { formatDate } from '../../utils/date';
 import {
   useResumesQuery,
   useCreateResumeMutation,
@@ -16,27 +15,13 @@ import {
 } from '../../hooks/queries/useResumeQueries';
 import styles from './dashboard.module.css';
 
-// Encapsulated Card Component that fetches its own latest analysis score in parallel
+// Reusable card component that renders cached score and static date formatting
 const ResumeCard: React.FC<{
   resume: Resume;
   onDelete: (id: string, e: React.MouseEvent) => void;
 }> = ({ resume, onDelete }) => {
   const latestVersion = resume.latestVersion;
-
-  const { data: analyses } = useQuery({
-    queryKey: ['analyses-summary', resume.id, latestVersion?.versionNumber],
-    queryFn: async () => {
-      if (!latestVersion) return null;
-      const response = await apiClient.get(
-        `/resumes/${resume.id}/versions/${latestVersion.versionNumber}/analyses`
-      );
-      return response.data?.data?.analyses || [];
-    },
-    enabled: !!latestVersion,
-    staleTime: 5 * 60 * 1000, // Cache score summaries
-  });
-
-  const scoreOverall = analyses && analyses.length > 0 ? analyses[0].scoreOverall : undefined;
+  const scoreOverall = latestVersion?.scoreOverall;
 
   return (
     <Link href={`/dashboard/coach/${resume.id}`} className={styles.cardLink}>
@@ -57,7 +42,7 @@ const ResumeCard: React.FC<{
 
         <div className={styles.resumeCardFooter}>
           <span className={styles.createdAtText}>
-            Created {new Date(resume.createdAt).toLocaleDateString()}
+            Created {formatDate(resume.createdAt)}
           </span>
           <button
             onClick={(e) => onDelete(resume.id, e)}

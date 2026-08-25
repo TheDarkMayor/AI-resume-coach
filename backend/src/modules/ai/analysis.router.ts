@@ -3,6 +3,7 @@ import { analysisService } from './analysis.service'
 import { sendSuccess } from '../../shared/utils/response'
 import { authenticate, AuthenticatedRequest } from '../../shared/middleware/authenticate'
 import { requireCredits } from '../../shared/middleware/subscriptionGuard'
+import { csrfProtection } from '../../shared/middleware/csrfProtection'
 import { streamAnalysisProgress } from './ai.streaming'
 import { aiMetrics } from './ai.metrics'
 import { aiCache } from './ai.cache'
@@ -14,7 +15,7 @@ import { AppError } from '../../shared/errors/AppError'
 
 const nestedRouter = Router({ mergeParams: true })
 nestedRouter.use(authenticate)
-
+nestedRouter.use(csrfProtection)
 nestedRouter.post(
   '/',
   requireCredits,
@@ -84,7 +85,8 @@ analysisStandaloneRouter.get(
         const full = await analysisService.getAnalysis(id, analysisId)
         res.setHeader('Content-Type', 'text/event-stream')
         res.setHeader('Cache-Control', 'no-cache')
-        res.write(`data: ${JSON.stringify({ status: analysis.status, result: full })}\n\n`)
+        // JSON.stringify wraps the entire payload — no raw field interpolation
+        res.write(`data: ${JSON.stringify({ status: full.status, result: full })}\n\n`)
         res.end()
         return
       }

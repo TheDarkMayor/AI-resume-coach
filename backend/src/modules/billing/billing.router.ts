@@ -5,6 +5,7 @@ import { billingService } from './billing.service'
 import { sendSuccess } from '../../shared/utils/response'
 import { authenticate, AuthenticatedRequest } from '../../shared/middleware/authenticate'
 import { validate } from '../../shared/middleware/validate'
+import { csrfProtection } from '../../shared/middleware/csrfProtection'
 
 const router = Router()
 
@@ -47,6 +48,7 @@ router.get('/subscriptions/me', async (req: Request, res: Response, next: NextFu
 
 router.post(
   '/subscriptions/checkout',
+  csrfProtection,
   validate(checkoutSchema),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
@@ -57,7 +59,7 @@ router.post(
   },
 )
 
-router.post('/subscriptions/cancel', async (req: Request, res: Response, next: NextFunction) => {
+router.post('/subscriptions/cancel', csrfProtection, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { id } = (req as AuthenticatedRequest).user
     const result = await billingService.cancelSubscription(id)
@@ -65,7 +67,7 @@ router.post('/subscriptions/cancel', async (req: Request, res: Response, next: N
   } catch (err) { next(err) }
 })
 
-router.post('/subscriptions/reactivate', async (req: Request, res: Response, next: NextFunction) => {
+router.post('/subscriptions/reactivate', csrfProtection, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { id } = (req as AuthenticatedRequest).user
     const result = await billingService.reactivateSubscription(id)

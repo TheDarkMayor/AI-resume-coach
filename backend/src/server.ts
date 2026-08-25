@@ -1,3 +1,12 @@
+// ─── BigInt JSON serialization safety net ────────────────────────────────────
+// Prisma returns BigInt fields as native JS BigInt, which JSON.stringify cannot
+// handle by default (throws TypeError). This polyfill converts to Number when
+// the value fits within MAX_SAFE_INTEGER, otherwise to string.
+;(BigInt.prototype as any).toJSON = function () {
+  const n = this as bigint
+  return Number.isSafeInteger(Number(n)) ? Number(n) : String(n)
+}
+
 import { createApp } from './app'
 import { config } from './shared/utils/config'
 import { logger } from './shared/utils/logger'
@@ -22,6 +31,14 @@ const server = app.listen(config.app.port, () => {
   logger.info(`🌐 Frontend URL: ${config.app.frontendUrl}`)
 })
 
+// ECONNRESET = client disconnected before response completed — expected in normal
+// operation (browser tab closed, mobile network drop, load balancer keepalive).
+// Logging it as an error creates noise without actionable signal.
+server.on('error', (err: NodeJS.ErrnoException) => {
+  if (err.code === 'ECONNRESET') return
+  logger.error({ err }, 'HTTP server error')
+})
+
 async function shutdown(signal: string) {
   logger.info(`${signal} received — shutting down gracefully`)
 
@@ -43,4 +60,10 @@ process.on('SIGINT', () => shutdown('SIGINT'))
 
 process.on('unhandledRejection', (reason) => {
   logger.error({ reason }, 'Unhandled promise rejection')
+})
+
+process.on('uncaughtException', (err: NodeJS.ErrnoException) => {
+  if (err.code === 'ECONNRESET') return
+  logger.error({ err }, 'Uncaught exception')
+  process.exit(1)
 })

@@ -11,6 +11,8 @@ import { setAccessToken } from '../../../services/api-client';
 import { useAuth } from '../../../context/auth-context';
 import styles from '../auth.module.css';
 
+import { GoogleButton } from '../../../components/ui/google-button';
+
 export default function LoginPage() {
   const router = useRouter();
   const { login, refreshUser } = useAuth();
@@ -36,7 +38,9 @@ export default function LoginPage() {
         if (response.data.data?.accessToken) {
           setAccessToken(response.data.data.accessToken);
         }
-        await refreshUser();
+        if (response.data.data?.user) {
+          login(response.data.data.user);
+        }
         router.push('/dashboard');
       } else {
         setError(response.data?.error?.message || 'Login failed. Please try again.');
@@ -57,6 +61,12 @@ export default function LoginPage() {
         <div className={styles.authHeader}>
           <h1 className={styles.authTitle}>Welcome Back</h1>
           <p className={styles.authSubtitle}>Optimize your resume, land the interview</p>
+        </div>
+
+        <GoogleButton text="Sign in with Google" />
+
+        <div className={styles.divider}>
+          <span>or sign in with email</span>
         </div>
 
         {error && (

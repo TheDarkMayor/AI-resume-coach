@@ -1,7 +1,14 @@
 import multer from 'multer'
+import path from 'path'
 import { AppError } from '../../shared/errors/AppError'
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024 // 5MB
+
+// Sanitize originalname — strip path separators and traversal sequences
+// so user-controlled filenames cannot be used in path construction or logs
+function sanitizeFilename(name: string): string {
+  return path.basename(name).replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 255)
+}
 
 // Magic bytes for allowed file types
 // These are read from the actual buffer — cannot be spoofed via Content-Type header
@@ -48,6 +55,8 @@ export const upload = multer({
     fields: 0,      // No extra form fields allowed on upload endpoint
   },
   fileFilter(_req, file, cb) {
+    // Sanitize originalname before any downstream use
+    file.originalname = sanitizeFilename(file.originalname)
     // First-pass: reject obviously wrong MIME types before reading the buffer
     const allowedMimes = MAGIC_BYTES.map((m) => m.mime)
     if (!allowedMimes.includes(file.mimetype)) {

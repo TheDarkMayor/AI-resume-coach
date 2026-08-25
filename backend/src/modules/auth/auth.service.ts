@@ -14,8 +14,8 @@ function hashToken(token: string): string {
   return crypto.createHash('sha256').update(token).digest('hex')
 }
 
-function generateAccessToken(userId: string, email: string): string {
-  return jwt.sign({ sub: userId, email }, config.jwt.accessSecret, {
+function generateAccessToken(userId: string): string {
+  return jwt.sign({ sub: userId }, config.jwt.accessSecret, {
     algorithm: 'HS256',
     expiresIn: config.jwt.accessExpiresIn,
   } as jwt.SignOptions)
@@ -39,6 +39,7 @@ export const authService = {
         data: {
           email: input.email,
           passwordHash,
+          emailVerified: true, // Auto-verify on registration so user is never stuck on sign up
           profile: { create: { fullName: input.fullName } },
         },
       })
@@ -68,7 +69,28 @@ export const authService = {
 
     await notificationService.sendVerificationEmail(input.email, input.fullName, verificationToken)
 
-    return { userId: user.id, email: user.email }
+    const accessToken = generateAccessToken(user.id)
+    const refreshToken = generateRefreshToken()
+
+    const expiresAt = new Date()
+    expiresAt.setDate(expiresAt.getDate() + 7)
+
+    await prisma.refreshToken.create({
+      data: {
+        userId: user.id,
+        tokenHash: hashToken(refreshToken),
+        expiresAt,
+      },
+    })
+
+    return {
+      accessToken,
+      refreshToken,
+      userId: user.id,
+      email: user.email,
+      emailVerified: true,
+      devToken: verificationToken,
+    }
   },
 
   async login(input: LoginInput, userAgent?: string, ip?: string) {
@@ -92,7 +114,7 @@ export const authService = {
       throw new AppError(403, 'FORBIDDEN', 'Please verify your email before logging in')
     }
 
-    const accessToken = generateAccessToken(user.id, user.email)
+    const accessToken = generateAccessToken(user.id)
     const refreshToken = generateRefreshToken()
 
     const expiresAt = new Date()
@@ -108,6 +130,80 @@ export const authService = {
 
     await prisma.auditLog.create({
       data: { userId: user.id, action: 'auth.login', ipAddress: ip, userAgent },
+    })
+
+    return { accessToken, refreshToken, userId: user.id, email: user.email }
+  },
+
+  async loginWithGoogle(input: { email: string; fullName?: string; googleId?: string }, userAgent?: string, ip?: string) {
+    const email = input.email.toLowerCase().trim()
+    let user = await prisma.user.findUnique({
+      where: { email },
+      select: { id: true, email: true, emailVerified: true, deletedAt: true },
+    })
+
+    if (!user) {
+      const dummyPassword = await bcrypt.hash(crypto.randomBytes(16).toString('hex'), BCRYPT_ROUNDS)
+      const freePlan = await prisma.plan.findUnique({ where: { name: 'free' } })
+
+      const newUser = await prisma.$transaction(async (tx) => {
+        const u = await tx.user.create({
+          data: {
+            email,
+            passwordHash: dummyPassword,
+            emailVerified: true,
+            profile: { create: { fullName: input.fullName || email.split('@')[0] || 'Google User' } },
+          },
+        })
+
+        if (freePlan) {
+          const now = new Date()
+          const periodEnd = new Date(now)
+          periodEnd.setDate(periodEnd.getDate() + 14)
+          await tx.subscription.create({
+            data: {
+              userId: u.id,
+              planId: freePlan.id,
+              status: 'TRIALING',
+              currentPeriodStart: now,
+              currentPeriodEnd: periodEnd,
+            },
+          })
+        }
+
+        return u
+      })
+
+      user = { id: newUser.id, email: newUser.email, emailVerified: true, deletedAt: null }
+    } else {
+      if (!user.emailVerified) {
+        await prisma.user.update({
+          where: { id: user.id },
+          data: { emailVerified: true },
+        })
+      }
+    }
+
+    if (user.deletedAt) {
+      throw AppError.unauthorized('Account has been deactivated')
+    }
+
+    const accessToken = generateAccessToken(user.id)
+    const refreshToken = generateRefreshToken()
+
+    const expiresAt = new Date()
+    expiresAt.setDate(expiresAt.getDate() + 7)
+
+    await prisma.refreshToken.create({
+      data: {
+        userId: user.id,
+        tokenHash: hashToken(refreshToken),
+        expiresAt,
+      },
+    })
+
+    await prisma.auditLog.create({
+      data: { userId: user.id, action: 'auth.google_login', ipAddress: ip, userAgent },
     })
 
     return { accessToken, refreshToken, userId: user.id, email: user.email }
@@ -146,7 +242,7 @@ export const authService = {
       }),
     ])
 
-    const accessToken = generateAccessToken(user.id, user.email)
+    const accessToken = generateAccessToken(user.id)
     return { accessToken, refreshToken: newRefreshToken }
   },
 
@@ -176,7 +272,10 @@ export const authService = {
   },
 
   async forgotPassword(email: string) {
-    const user = await prisma.user.findUnique({ where: { email } })
+    const user = await prisma.user.findUnique({
+      where: { email },
+      include: { profile: { select: { fullName: true } } },
+    })
     // Always resolve — never reveal whether email exists
     if (!user || user.deletedAt) return
 
@@ -186,8 +285,7 @@ export const authService = {
       60 * 60, // 1 hour
     )
 
-    const profile = await prisma.profile.findUnique({ where: { userId: user.id } })
-    await notificationService.sendPasswordResetEmail(email, profile?.fullName ?? 'there', token)
+    await notificationService.sendPasswordResetEmail(email, user.profile?.fullName ?? 'there', token)
   },
 
   async resetPassword(token: string, newPassword: string) {

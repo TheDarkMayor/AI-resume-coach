@@ -4,6 +4,7 @@ import { sendSuccess } from '../../shared/utils/response'
 import { authenticate, AuthenticatedRequest } from '../../shared/middleware/authenticate'
 import { requireCredits } from '../../shared/middleware/subscriptionGuard'
 import { validate } from '../../shared/middleware/validate'
+import { csrfProtection } from '../../shared/middleware/csrfProtection'
 
 const router = Router()
 router.use(authenticate)
@@ -17,7 +18,7 @@ router.get('/jobs', async (req: Request, res: Response, next: NextFunction) => {
   } catch (err) { next(err) }
 })
 
-router.post('/jobs', validate(createJobSchema), async (req: Request, res: Response, next: NextFunction) => {
+router.post('/jobs', csrfProtection, validate(createJobSchema), async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { id } = (req as AuthenticatedRequest).user
     const job = await historyService.createJob(id, req.body)
@@ -33,7 +34,7 @@ router.get('/jobs/:jobId', async (req: Request, res: Response, next: NextFunctio
   } catch (err) { next(err) }
 })
 
-router.delete('/jobs/:jobId', async (req: Request, res: Response, next: NextFunction) => {
+router.delete('/jobs/:jobId', csrfProtection, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { id } = (req as AuthenticatedRequest).user
     await historyService.deleteJob(id, req.params['jobId']!)
@@ -42,7 +43,7 @@ router.delete('/jobs/:jobId', async (req: Request, res: Response, next: NextFunc
 })
 
 // ─── Match Scores ────────────────────────────────────────
-router.post('/match', requireCredits, validate(triggerMatchSchema), async (req: Request, res: Response, next: NextFunction) => {
+router.post('/match', csrfProtection, requireCredits, validate(triggerMatchSchema), async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { id } = (req as AuthenticatedRequest).user
     const force = req.query['force'] === 'true'

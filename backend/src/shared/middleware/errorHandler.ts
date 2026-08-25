@@ -3,6 +3,7 @@ import { ZodError } from 'zod'
 import { AppError } from '../errors/AppError'
 import { sendError } from '../utils/response'
 import { logger } from '../utils/logger'
+import { config } from '../utils/config'
 
 export function errorHandler(
   err: unknown,
@@ -34,5 +35,9 @@ export function errorHandler(
   }
 
   logger.error({ err, path: req.path, method: req.method }, 'Unhandled error')
-  sendError(res, 500, 'INTERNAL_ERROR', 'An unexpected error occurred')
+  // In development, surface the underlying error message to speed up debugging;
+  // in production, keep the response generic to avoid leaking internals.
+  const message =
+    config.app.isDev && err instanceof Error ? err.message : 'An unexpected error occurred'
+  sendError(res, 500, 'INTERNAL_ERROR', message)
 }

@@ -18,6 +18,7 @@ import {
   useMatchQuery,
   useTriggerMatchMutation,
 } from '../../../../hooks/queries/useAIQueries';
+import { formatDate } from '../../../../utils/date';
 import styles from './workspace.module.css';
 
 interface WorkspacePageProps {
@@ -235,7 +236,7 @@ export default function WorkspacePage({ params }: WorkspacePageProps) {
             >
               {versions.map((v) => (
                 <option key={v.id} value={v.id}>
-                  v{v.versionNumber} ({new Date(v.createdAt).toLocaleDateString()})
+                   v{v.versionNumber} ({formatDate(v.createdAt)})
                 </option>
               ))}
             </select>

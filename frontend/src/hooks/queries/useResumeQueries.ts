@@ -14,7 +14,7 @@ export interface Resume {
   title: string;
   isActive: boolean;
   versionCount: number;
-  latestVersion: { versionNumber: number; createdAt: string } | null;
+  latestVersion: { versionNumber: number; createdAt: string; scoreOverall?: number | null } | null;
   createdAt: string;
   scoreOverall?: number;
 }

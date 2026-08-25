@@ -7,6 +7,7 @@ import { Button } from '../../../components/ui/button';
 import { apiClient } from '../../../services/api-client';
 import { useAuth } from '../../../context/auth-context';
 import styles from './settings.module.css';
+import { formatDate } from '../../../utils/date';
 
 interface Invoice {
   id: string;
@@ -282,7 +283,7 @@ export default function SettingsPage() {
                 </p>
                 {sub.currentPeriodEnd && (
                   <p className={styles.subMetaText}>
-                    Renewal Date: {new Date(sub.currentPeriodEnd).toLocaleDateString()}
+                    Renewal Date: {formatDate(sub.currentPeriodEnd)}
                   </p>
                 )}
               </div>
@@ -345,7 +346,7 @@ export default function SettingsPage() {
               <tbody>
                 {invoices.map((inv) => (
                   <tr key={inv.id}>
-                    <td>{new Date(inv.createdAt).toLocaleDateString()}</td>
+                    <td>{formatDate(inv.createdAt)}</td>
                     <td>${(inv.amountCents / 100).toFixed(2)} {inv.currency.toUpperCase()}</td>
                     <td>
                       <span className={`${styles.statusBadge} ${styles[inv.status.toLowerCase()] || ''}`}>

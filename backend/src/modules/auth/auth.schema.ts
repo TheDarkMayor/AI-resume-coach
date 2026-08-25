@@ -36,5 +36,11 @@ export const changePasswordSchema = z.object({
   newPassword: passwordSchema,
 })
 
+export const googleAuthSchema = z.object({
+  credential: z
+    .string({ required_error: 'Google ID token is required', invalid_type_error: 'Google ID token is required' })
+    .min(1, 'Google ID token is required'),
+})
+
 export type RegisterInput = z.infer<typeof registerSchema>
 export type LoginInput = z.infer<typeof loginSchema>

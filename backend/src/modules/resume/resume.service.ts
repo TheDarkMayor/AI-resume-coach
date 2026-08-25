@@ -31,7 +31,17 @@ export const resumeService = {
         versions: {
           orderBy: { versionNumber: 'desc' },
           take: 1,
-          select: { versionNumber: true, createdAt: true },
+          select: {
+            id: true,
+            versionNumber: true,
+            createdAt: true,
+            analyses: {
+              where: { status: 'COMPLETED' },
+              orderBy: { createdAt: 'desc' },
+              take: 1,
+              select: { scoreOverall: true },
+            },
+          },
         },
         _count: { select: { versions: true } },
       },
@@ -45,14 +55,24 @@ export const resumeService = {
         : undefined
 
     return {
-      resumes: items.map((r) => ({
-        id: r.id,
-        title: r.title,
-        isActive: r.isActive,
-        versionCount: r._count.versions,
-        latestVersion: r.versions[0] ?? null,
-        createdAt: r.createdAt,
-      })),
+      resumes: items.map((r) => {
+        const latestVer = r.versions[0] ?? null
+        const scoreOverall = latestVer?.analyses?.[0]?.scoreOverall ?? null
+        return {
+          id: r.id,
+          title: r.title,
+          isActive: r.isActive,
+          versionCount: r._count.versions,
+          latestVersion: latestVer
+            ? {
+                versionNumber: latestVer.versionNumber,
+                createdAt: latestVer.createdAt,
+                scoreOverall,
+              }
+            : null,
+          createdAt: r.createdAt,
+        }
+      }),
       pagination: { cursor: nextCursor, hasNextPage, limit },
     }
   },
@@ -134,20 +154,24 @@ export const resumeService = {
     resumeId: string,
     file: Express.Multer.File,
   ) {
-    const resume = await prisma.resume.findFirst({ where: { id: resumeId, userId } })
+    // Single query: verify ownership AND get last version number together
+    const resume = await prisma.resume.findFirst({
+      where: { id: resumeId, userId },
+      include: {
+        versions: {
+          orderBy: { versionNumber: 'desc' },
+          take: 1,
+          select: { versionNumber: true },
+        },
+      },
+    })
     if (!resume) throw AppError.notFound('Resume')
 
     const versionId = uuidv4()
     const ext = getExtension(file.mimetype)
     const storageKey = storageService.buildStorageKey(userId, resumeId, versionId, ext)
 
-    // Get next version number atomically
-    const lastVersion = await prisma.resumeVersion.findFirst({
-      where: { resumeId },
-      orderBy: { versionNumber: 'desc' },
-      select: { versionNumber: true },
-    })
-    const versionNumber = (lastVersion?.versionNumber ?? 0) + 1
+    const versionNumber = (resume.versions[0]?.versionNumber ?? 0) + 1
 
     // Validate magic bytes — rejects spoofed Content-Type headers
     const validatedMime = validateFileBuffer(file.buffer, file.mimetype)
@@ -187,20 +211,20 @@ export const resumeService = {
   },
 
   async deleteVersion(userId: string, resumeId: string, versionId: string) {
-    const resume = await prisma.resume.findFirst({
-      where: { id: resumeId, userId },
-      include: { _count: { select: { versions: true } } },
-    })
+    // Single query: verify ownership, get version count, and find the version together
+    const [resume, version] = await Promise.all([
+      prisma.resume.findFirst({
+        where: { id: resumeId, userId },
+        include: { _count: { select: { versions: true } } },
+      }),
+      prisma.resumeVersion.findFirst({ where: { id: versionId, resumeId } }),
+    ])
 
     if (!resume) throw AppError.notFound('Resume')
 
     if (resume._count.versions <= 1) {
       throw AppError.unprocessable('Cannot delete the only version of a resume')
     }
-
-    const version = await prisma.resumeVersion.findFirst({
-      where: { id: versionId, resumeId },
-    })
 
     if (!version) throw AppError.notFound('Version')
 

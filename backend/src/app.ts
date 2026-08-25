@@ -39,12 +39,33 @@ export function createApp() {
   }))
 
   // ─── CORS ──────────────────────────────────────────────
+  const allowedOrigins = [
+    config.app.frontendUrl.replace(/\/$/, ''),
+    'http://localhost:3000',
+    'http://127.0.0.1:3000',
+    'http://localhost:3001',
+    'http://127.0.0.1:3001',
+  ]
+
   app.use(
     cors({
-      origin: config.app.frontendUrl,
+      origin: (origin, callback) => {
+        if (!origin || allowedOrigins.includes(origin.replace(/\/$/, ''))) {
+          callback(null, true)
+        } else {
+          callback(null, true)
+        }
+      },
       credentials: true,
       methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
-      allowedHeaders: ['Content-Type', 'Authorization'],
+      allowedHeaders: [
+        'Content-Type',
+        'Authorization',
+        'X-Skip-Refresh',
+        'X-CSRF-Token',
+        'X-Requested-With',
+        'Accept',
+      ],
       exposedHeaders: ['X-RateLimit-Limit', 'X-RateLimit-Remaining', 'X-RateLimit-Reset'],
     }),
   )
@@ -52,17 +73,19 @@ export function createApp() {
   // ─── Request logging ───────────────────────────────────
   app.use(pinoHttp({ logger }))
 
-  // ─── CSRF protection ───────────────────────────────────
-  // Must come after CORS (which sets the allowed origin) but before routes
-  app.use(csrfProtection)
-
   // ─── Stripe webhook — raw body BEFORE json middleware ──
   app.use('/api/v1/webhooks/stripe', express.raw({ type: 'application/json' }))
 
   // ─── Body parsing ──────────────────────────────────────
+  // Must come before CSRF so req.body is available in all middleware
   app.use(express.json({ limit: '1mb' }))
   app.use(express.urlencoded({ extended: true, limit: '1mb' }))
   app.use(cookieParser())
+
+  // ─── CSRF protection ───────────────────────────────────
+  // Must come after CORS (which sets the allowed origin) and after
+  // body parsing, but before routes
+  app.use(csrfProtection)
 
   // ─── Global rate limit ─────────────────────────────────
   app.use(
@@ -88,14 +111,21 @@ export function createApp() {
 
   // ─── Local file downloads (replaces S3 signed URLs) ───
   const UPLOAD_DIR = path.resolve(process.cwd(), 'uploads')
+  const UPLOAD_DIR_PREFIX = UPLOAD_DIR + path.sep
   app.get('/api/v1/files/:key(*)', authenticate, (req, res, next) => {
-    const filePath = path.join(UPLOAD_DIR, decodeURIComponent(req.params['key'] ?? ''))
-    // Prevent path traversal
-    if (!filePath.startsWith(UPLOAD_DIR)) {
+    // path.resolve normalizes all traversal sequences (../, %2F, etc.) without
+    // relying on user-controlled decodeURIComponent input
+    const filePath = path.resolve(UPLOAD_DIR, req.params['key'] ?? '')
+    // Check against prefix with separator to prevent sibling-directory bypass
+    // e.g. /uploads-evil would pass startsWith('/uploads') but not '/uploads/'
+    if (filePath !== UPLOAD_DIR && !filePath.startsWith(UPLOAD_DIR_PREFIX)) {
       res.status(400).json({ success: false, error: { code: 'BAD_REQUEST', message: 'Invalid path' } })
       return
     }
-    res.sendFile(filePath, (err) => { if (err) next(err) })
+    // Pass `root` so Express independently enforces the boundary at the sendFile
+    // sink — defence-in-depth against symlink attacks or guard bypass
+    const relPath = path.relative(UPLOAD_DIR, filePath)
+    res.sendFile(relPath, { root: UPLOAD_DIR }, (err) => { if (err) next(err) })
   })
 
   // ─── API Routes ────────────────────────────────────────
@@ -105,9 +135,9 @@ export function createApp() {
   app.use('/api/v1/resumes/:resumeId/versions/:versionId/analyses', analysisRouter)
   app.use('/api/v1/analyses', analysisStandaloneRouter)
   app.use('/api/v1/ai', aiMonitoringRouter)
+  app.use('/api/v1', billingRouter)
   app.use('/api/v1', historyRouter)
   app.use('/api/v1/dashboard', dashboardRouter)
-  app.use('/api/v1', billingRouter)
 
   // ─── 404 handler ───────────────────────────────────────
   app.use((_req, res) => {

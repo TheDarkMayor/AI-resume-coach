@@ -35,8 +35,8 @@
   --color-info-bg: rgba(94, 139, 194, 0.08);
 
   /* Typography */
-  --font-sans: 'heming variable font', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-  --font-heading: 'heming variable font', 'Outfit', var(--font-sans);
+  --font-sans: 'heming variable font', var(--font-inter), 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-heading: 'heming variable font', var(--font-outfit), 'Outfit', var(--font-sans);
 
   /* Sizing Constants */
   --radius-sm: 8px;

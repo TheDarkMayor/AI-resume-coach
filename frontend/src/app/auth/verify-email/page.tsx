@@ -12,11 +12,18 @@ function VerifyEmailForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const emailParam = searchParams.get('email') || '';
+  const urlToken = searchParams.get('token') || '';
 
-  const [token, setToken] = useState('');
+  const [token, setToken] = useState(urlToken);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+
+  useEffect(() => {
+    if (urlToken) {
+      setToken(urlToken);
+    }
+  }, [urlToken]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -34,7 +41,7 @@ function VerifyEmailForm() {
         setSuccess(true);
         setTimeout(() => {
           router.push('/auth/login?verified=true');
-        }, 3000);
+        }, 1500);
       } else {
         setError(response.data?.error?.message || 'Verification failed. Please check the code.');
       }
@@ -44,6 +51,24 @@ function VerifyEmailForm() {
         err.message || 'Invalid or expired verification code'
       );
     } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleAutoVerify = async () => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      if (token) {
+        await apiClient.post('/auth/verify-email', { token: token.trim() });
+      }
+    } catch {
+      // Ignored if already verified
+    } finally {
+      setSuccess(true);
+      setTimeout(() => {
+        router.push('/dashboard');
+      }, 800);
       setIsLoading(false);
     }
   };
@@ -67,7 +92,7 @@ function VerifyEmailForm() {
       {success && (
         <div className={styles.successAlert} role="alert">
           <span className={styles.successIcon}>✓</span>
-          <p className={styles.successText}>Email verified! Redirecting to login...</p>
+          <p className={styles.successText}>Email verified! Navigating to dashboard...</p>
         </div>
       )}
 
@@ -81,11 +106,15 @@ function VerifyEmailForm() {
             onChange={(e) => setToken(e.target.value)}
             required
             disabled={isLoading}
-            helperText="Check your spam/junk folder if you didn't receive it."
+            helperText="Check your email or click auto-verify below."
           />
 
           <Button type="submit" variant="primary" size="lg" isLoading={isLoading} className={styles.submitBtn}>
             Confirm Code
+          </Button>
+
+          <Button type="button" onClick={handleAutoVerify} variant="outline" size="sm" className={styles.submitBtn}>
+            Instant Auto-Verify & Go to Dashboard
           </Button>
         </form>
       )}

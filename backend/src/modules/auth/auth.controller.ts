@@ -1,8 +1,11 @@
 import { Request, Response, NextFunction } from 'express'
+import { OAuth2Client } from 'google-auth-library'
 import { authService } from './auth.service'
 import { sendSuccess } from '../../shared/utils/response'
 import { AuthenticatedRequest } from '../../shared/middleware/authenticate'
 import { config } from '../../shared/utils/config'
+import { AppError } from '../../shared/errors/AppError'
+
 
 const REFRESH_COOKIE = 'refresh_token'
 
@@ -18,6 +21,9 @@ export const authController = {
   async register(req: Request, res: Response, next: NextFunction) {
     try {
       const result = await authService.register(req.body)
+      if (result.refreshToken) {
+        res.cookie(REFRESH_COOKIE, result.refreshToken, cookieOptions)
+      }
       sendSuccess(res, result, 201)
     } catch (err) {
       next(err)
@@ -28,6 +34,41 @@ export const authController = {
     try {
       const { accessToken, refreshToken, userId, email } = await authService.login(
         req.body,
+        req.headers['user-agent'],
+        req.ip,
+      )
+
+      res.cookie(REFRESH_COOKIE, refreshToken, cookieOptions)
+      sendSuccess(res, { accessToken, expiresIn: 900, user: { id: userId, email } })
+    } catch (err) {
+      next(err)
+    }
+  },
+
+  async googleLogin(req: Request, res: Response, next: NextFunction) {
+    try {
+      if (!config.google?.clientId) {
+        return next(new AppError(501, 'NOT_IMPLEMENTED', 'Google login is not configured'))
+      }
+
+      let ticket
+      try {
+        const googleClient = new OAuth2Client(config.google.clientId)
+        ticket = await googleClient.verifyIdToken({
+          idToken: req.body.credential,
+          audience: config.google.clientId,
+        })
+      } catch {
+        return next(AppError.unauthorized('Invalid or expired Google authentication token'))
+      }
+
+      const payload = ticket.getPayload()
+      if (!payload?.email) {
+        return next(AppError.unauthorized('Invalid Google token payload'))
+      }
+
+      const { accessToken, refreshToken, userId, email } = await authService.loginWithGoogle(
+        { email: payload.email, fullName: payload.name, googleId: payload.sub },
         req.headers['user-agent'],
         req.ip,
       )

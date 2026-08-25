@@ -8,7 +8,7 @@ const stripe = new Stripe(config.stripe.secretKey)
 
 export const billingService = {
   async getPlans() {
-    return prisma.plan.findMany({
+    const plans = await prisma.plan.findMany({
       where: { isActive: true },
       select: {
         id: true,
@@ -20,6 +20,13 @@ export const billingService = {
         storageBytes: true,
       },
     })
+
+    // Convert BigInt fields to Number for JSON serialization
+    // All values fit within Number.MAX_SAFE_INTEGER (max ~5GB = 5,368,709,120)
+    return plans.map((plan) => ({
+      ...plan,
+      storageBytes: Number(plan.storageBytes),
+    }))
   },
 
   async getSubscription(userId: string) {

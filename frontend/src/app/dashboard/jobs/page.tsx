@@ -10,6 +10,7 @@ import {
   useDeleteJobMutation,
 } from '../../../hooks/queries/useJobQueries';
 import styles from './jobs.module.css';
+import { formatDate } from '../../../utils/date';
 
 export default function JobsPage() {
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -103,7 +104,7 @@ export default function JobsPage() {
               <div className={styles.jobInfo}>
                 <h3 className={styles.jobTitle}>{job.title}</h3>
                 <p className={styles.jobCompany}>{job.company || 'Unknown Company'}</p>
-                <p className={styles.jobDate}>Added {new Date(job.createdAt).toLocaleDateString()}</p>
+                <p className={styles.jobDate}>Added {formatDate(job.createdAt)}</p>
                 
                 {job.parsedSkills?.length > 0 && (
                   <div className={styles.skillsPreview}>

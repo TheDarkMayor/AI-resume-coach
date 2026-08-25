@@ -58,6 +58,14 @@ export const config = {
   resend: {
     apiKey: optional('RESEND_API_KEY', ''),
     from: optional('EMAIL_FROM', 'noreply@airesumecoach.com'),
+    isConfigured:
+      !!process.env['RESEND_API_KEY'] &&
+      !process.env['RESEND_API_KEY'].startsWith('re_test') &&
+      process.env['RESEND_API_KEY'] !== 're-change-me',
+  },
+  google: {
+    clientId: optional('GOOGLE_CLIENT_ID', ''),
+    clientSecret: optional('GOOGLE_CLIENT_SECRET', ''),
   },
   rateLimit: {
     windowMs: parseInt(optional('RATE_LIMIT_WINDOW_MS', '900000'), 10),
