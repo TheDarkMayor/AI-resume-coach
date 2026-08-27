@@ -179,9 +179,7 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
   const planId = session.metadata?.['planId']
   if (!userId || !planId || !session.subscription) return
 
-  const stripeSub = await new Stripe(config.stripe.secretKey).subscriptions.retrieve(
-    session.subscription as string,
-  )
+  const stripeSub = await stripe.subscriptions.retrieve(session.subscription as string)
 
   await prisma.subscription.update({
     where: { userId },

@@ -12,11 +12,38 @@ if (typeof window !== 'undefined' && process.env.NODE_ENV === 'development') {
 }
 
 // ─── Token storage ────────────────────────────────────────────────────────────
+// The access token lives in memory AND sessionStorage so the session survives a
+// page refresh within the same tab. sessionStorage (not localStorage) keeps the
+// token out of reach of other tabs and is cleared when the tab closes. The
+// short-lived access token is refreshed via the httpOnly refresh cookie anyway,
+// so exposure is limited to a 15-minute window per tab.
+
+const TOKEN_STORAGE_KEY = 'arc_access_token';
 
 let accessToken: string | null = null;
 
+// Restore token from sessionStorage on module load (after page refresh)
+if (typeof window !== 'undefined') {
+  try {
+    accessToken = window.sessionStorage.getItem(TOKEN_STORAGE_KEY);
+  } catch {
+    // sessionStorage unavailable (private mode etc.) — fall back to memory-only
+  }
+}
+
 export function setAccessToken(token: string | null) {
   accessToken = token;
+  if (typeof window !== 'undefined') {
+    try {
+      if (token) {
+        window.sessionStorage.setItem(TOKEN_STORAGE_KEY, token);
+      } else {
+        window.sessionStorage.removeItem(TOKEN_STORAGE_KEY);
+      }
+    } catch {
+      // ignore storage failures — memory copy still works
+    }
+  }
 }
 
 export function getAccessToken(): string | null {

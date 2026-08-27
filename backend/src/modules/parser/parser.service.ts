@@ -35,6 +35,7 @@ export const parserService = {
 
 function normalizeText(text: string): string {
   return text
+    .replace(/\x00/g, '')        // strip null bytes rejected by PostgreSQL UTF-8
     .replace(/\r\n/g, '\n')
     .replace(/\r/g, '\n')
     .replace(/\n{3,}/g, '\n\n') // collapse excessive blank lines

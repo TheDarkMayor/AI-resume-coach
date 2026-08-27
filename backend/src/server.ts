@@ -17,13 +17,22 @@ import { startAllWorkers } from './modules/queues/workers'
 const app = createApp()
 
 // Wait for Redis connection before starting server
-redis.on('ready', () => {
-  logger.info('Redis connection established')
+// Guard against a race where Redis connects BEFORE this listener registers
+// (ioredis connects eagerly on instantiation) — otherwise workers never start.
+function startWorkersIfReady() {
   if (config.app.env === 'development' || process.env['START_WORKERS'] === 'true') {
-    logger.info('Starting BullMQ workers in development mode...')
+    logger.info('Starting BullMQ workers...')
     startAllWorkers()
   }
+}
+redis.on('ready', () => {
+  logger.info('Redis connection established')
+  startWorkersIfReady()
 })
+if (redis.status === 'ready') {
+  logger.info('Redis connection established')
+  startWorkersIfReady()
+}
 
 const server = app.listen(config.app.port, () => {
   logger.info(`🚀 Server running on port ${config.app.port} [${config.app.env}]`)

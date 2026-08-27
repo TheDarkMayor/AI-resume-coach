@@ -35,6 +35,7 @@ CREATE TABLE users (
   id              UUID          PRIMARY KEY DEFAULT gen_random_uuid(),
   email           TEXT          NOT NULL UNIQUE,
   "passwordHash"  TEXT          NOT NULL,
+  "googleId"      TEXT          UNIQUE,
   "emailVerified" BOOLEAN       NOT NULL DEFAULT FALSE,
   "deletedAt"     TIMESTAMPTZ,
   "createdAt"     TIMESTAMPTZ   NOT NULL DEFAULT NOW(),

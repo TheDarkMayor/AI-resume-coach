@@ -21,6 +21,12 @@ import { billingRouter } from './modules/billing/billing.router'
 export function createApp() {
   const app = express()
 
+  // ─── Trust proxy ─────────────────────────────────────────
+  // Render / nginx / other reverse proxies terminate TLS and forward the real
+  // client IP in X-Forwarded-For. Without this, req.ip is the proxy IP and the
+  // rate limiter would throttle all users collectively.
+  app.set('trust proxy', 1)
+
   // ─── Security headers ──────────────────────────────────
   app.use(helmet({
     contentSecurityPolicy: {
@@ -53,7 +59,7 @@ export function createApp() {
         if (!origin || allowedOrigins.includes(origin.replace(/\/$/, ''))) {
           callback(null, true)
         } else {
-          callback(null, true)
+          callback(new Error(`CORS not allowed for origin: ${origin}`))
         }
       },
       credentials: true,

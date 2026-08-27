@@ -107,12 +107,15 @@ export default function WorkspacePage({ params }: WorkspacePageProps) {
     fetchResumeDetail();
   }, [resumeId]);
 
-  // Sync active version when list loads
+  // Sync active version when list loads or updates
   useEffect(() => {
-    if (versions.length > 0 && !activeVersion) {
+    if (versions.length === 0) return;
+    // If no active version, or active version no longer exists in the list, select the first
+    const stillExists = versions.find((v) => v.id === activeVersion?.id);
+    if (!stillExists) {
       setActiveVersion(versions[0]);
     }
-  }, [versions, activeVersion]);
+  }, [versions]);
 
   // Query raw text for selected version
   const { data: activeVersionDetail } = useQuery({
@@ -168,10 +171,9 @@ export default function WorkspacePage({ params }: WorkspacePageProps) {
 
     setActionError(null);
     uploadVersionMutation.mutate(uploadFile, {
-      onSuccess: (data) => {
+      onSuccess: () => {
         setUploadFile(null);
         setIsUploadOpen(false);
-        setActiveVersion(data); // Auto-select the newly uploaded version
         setTriggeredAnalysisId(null);
         setTriggeredMatchId(null);
       },
@@ -183,7 +185,10 @@ export default function WorkspacePage({ params }: WorkspacePageProps) {
 
   // Run audit trigger
   const handleTriggerAnalysis = () => {
-    if (!activeVersion) return;
+    if (!activeVersion || versions.length === 0) {
+      setActionError('No resume document found. Please upload a version before running the audit.');
+      return;
+    }
     setActionError(null);
     
     triggerAnalysisMutation.mutate(undefined, {

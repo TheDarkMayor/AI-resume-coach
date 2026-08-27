@@ -68,7 +68,7 @@ export const authController = {
       }
 
       const { accessToken, refreshToken, userId, email } = await authService.loginWithGoogle(
-        { email: payload.email, fullName: payload.name, googleId: payload.sub },
+        { email: payload.email, fullName: payload.name },
         req.headers['user-agent'],
         req.ip,
       )

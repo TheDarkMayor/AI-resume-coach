@@ -171,9 +171,11 @@ export default function SettingsPage() {
         billingCycle: 'monthly',
       });
       
-      if (response.data?.success && response.data.data.url) {
-        // Redirect user to Stripe Checkout portal page
-        window.location.href = response.data.data.url;
+      if (response.data?.success && response.data.data?.checkoutUrl) {
+        // Redirect user to Stripe Checkout page
+        window.location.href = response.data.data.checkoutUrl;
+      } else {
+        alert('Could not start checkout — please try again.');
       }
     } catch (err) {
       console.error(err);

@@ -5,38 +5,7 @@
 
 .googleBtn {
   width: 100%;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.75rem;
-  padding: 0.85rem 1.5rem;
-  border-radius: var(--radius-sm);
-  background-color: #ffffff;
-  color: #1f2937;
-  border: 1px solid rgba(0, 0, 0, 0.12);
-  font-family: var(--font-sans);
-  font-size: 0.95rem;
-  font-weight: 600;
-  cursor: pointer;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
-  transition: background-color var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast);
-}
-
-.googleBtn:hover:not(:disabled) {
-  background-color: #f8fafc;
-  border-color: rgba(0, 0, 0, 0.2);
-  transform: translateY(-1px);
-}
-
-.googleBtn:disabled {
-  opacity: 0.7;
-  cursor: not-allowed;
-}
-
-.googleIcon {
-  width: 20px;
-  height: 20px;
-  flex-shrink: 0;
+  min-height: 44px;
 }
 
 .errorText {

@@ -135,7 +135,7 @@ export const authService = {
     return { accessToken, refreshToken, userId: user.id, email: user.email }
   },
 
-  async loginWithGoogle(input: { email: string; fullName?: string; googleId?: string }, userAgent?: string, ip?: string) {
+  async loginWithGoogle(input: { email: string; fullName?: string }, userAgent?: string, ip?: string) {
     const email = input.email.toLowerCase().trim()
     let user = await prisma.user.findUnique({
       where: { email },

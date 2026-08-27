@@ -16,6 +16,7 @@ model User {
   id            String   @id @default(uuid())
   email         String   @unique
   passwordHash  String
+  googleId      String?  @unique
   emailVerified Boolean  @default(false)
   deletedAt     DateTime?
   createdAt     DateTime @default(now())
@@ -152,6 +153,7 @@ model AIAnalysis {
   version ResumeVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
 
   @@index([versionId])
+  @@index([versionId, createdAt])
   @@map("ai_analyses")
 }
 
