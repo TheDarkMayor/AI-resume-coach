@@ -1,0 +1,114 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Render Blueprint — AI Resume Coach
+#
+# Provisions: Postgres, Redis (Key Value), backend API (Docker), frontend (Node).
+#
+# Deploy:  Render Dashboard → New → Blueprint → select this repo.
+# After the first deploy, fill in the `sync: false` env vars (secrets) in the
+# dashboard, then trigger a manual re-deploy. See DEPLOYMENT.md for details.
+# ─────────────────────────────────────────────────────────────────────────────
+
+services:
+  # ─── Backend API + BullMQ workers ──────────────────────────────────────────
+  - type: web
+    name: airesume-api
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /health
+    plan: starter            # free plan has no disk support; starter keeps /app/uploads persistent
+    disk:
+      name: uploads
+      mountPath: /app/uploads
+      sizeGB: 1
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # Single-service deployment: run BullMQ workers inside the API process.
+      # (Split into a separate `worker` service if you need independent scaling.)
+      - key: START_WORKERS
+        value: "true"
+      - key: PORT
+        value: "4000"
+      - key: API_BASE_URL
+        sync: false          # e.g. https://airesume-api.onrender.com
+      - key: FRONTEND_URL
+        sync: false          # e.g. https://airesume-web.onrender.com (must match CORS allowlist)
+      - key: DATABASE_URL
+        fromDatabase:
+          name: airesume-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: redis
+          name: airesume-redis
+          property: connectionString
+      - key: JWT_ACCESS_SECRET
+        generateValue: true  # auto-generated 64-hex secret on first deploy
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: JWT_ACCESS_EXPIRES_IN
+        value: 15m
+      - key: JWT_REFRESH_EXPIRES_IN
+        value: 7d
+      # ─── Stripe (fill in dashboard after first deploy) ───
+      - key: STRIPE_SECRET_KEY
+        sync: false
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false
+      - key: STRIPE_PRO_MONTHLY_PRICE_ID
+        sync: false
+      - key: STRIPE_PRO_YEARLY_PRICE_ID
+        sync: false
+      # ─── AI / Email / Google ───
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_MODEL
+        value: llama-3.3-70b-versatile
+      - key: GROQ_MAX_TOKENS
+        value: "2000"
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      # ─── Rate limiting ───
+      - key: RATE_LIMIT_WINDOW_MS
+        value: "900000"
+      - key: RATE_LIMIT_MAX_REQUESTS
+        value: "200"
+
+  # ─── Frontend (Next.js) ────────────────────────────────────────────────────
+  # Node runtime (not Docker) so NEXT_PUBLIC_* vars are available at build time.
+  - type: web
+    name: airesume-web
+    runtime: node
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    plan: starter
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NEXT_PUBLIC_API_URL
+        sync: false          # e.g. https://airesume-api.onrender.com/api/v1
+      - key: NEXT_PUBLIC_GOOGLE_CLIENT_ID
+        sync: false
+
+  # ─── Redis (BullMQ + caches) ───────────────────────────────────────────────
+  # noeviction is REQUIRED — BullMQ breaks if Redis evicts queue keys.
+  # Note: Render's free Redis tier expires after 30 days — use Starter/Upstash for prod.
+  - type: redis
+    name: airesume-redis
+    plan: free
+    maxmemoryPolicy: noeviction
+    ipAllowList: []          # internal-only access from services in this blueprint
+
+databases:
+  - name: airesume-db
+    plan: free               # free Postgres expires after 30 days — upgrade for prod
+    databaseName: airesume
+    user: airesume
