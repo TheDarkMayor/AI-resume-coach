@@ -27,8 +27,8 @@ import { progressPublisher } from './ai.streaming'
 // ─── Model configuration ──────────────────────────────────────────────────────
 
 const MODELS = {
-  PRIMARY: 'llama-3.3-70b-versatile',
-  FALLBACK: 'llama-3.1-8b-instant',
+  PRIMARY: 'openai/gpt-oss-20b',
+  FALLBACK: 'openai/gpt-oss-20b',
 } as const
 
 const CIRCUIT_NAME = 'groq-primary'

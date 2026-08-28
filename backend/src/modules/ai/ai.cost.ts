@@ -4,9 +4,10 @@ import { logger } from '../../shared/utils/logger'
 // Prices in microcents per token (1 USD = 100 cents = 100,000 microcents)
 // Source: https://groq.com/pricing — update when Groq changes pricing
 const MODEL_PRICING: Record<string, { inputMicrocentsPerToken: number; outputMicrocentsPerToken: number }> = {
-  'llama-3.3-70b-versatile': { inputMicrocentsPerToken: 59,  outputMicrocentsPerToken: 79 },   // $0.59/$0.79 per 1M tokens
-  'llama-3.1-8b-instant':    { inputMicrocentsPerToken: 5,   outputMicrocentsPerToken: 8 },    // $0.05/$0.08 per 1M tokens
-  'llama3-70b-8192':         { inputMicrocentsPerToken: 59,  outputMicrocentsPerToken: 79 },   // $0.59/$0.79 per 1M tokens
+  'llama-3.3-70b-versatile': { inputMicrocentsPerToken: 59,  outputMicrocentsPerToken: 79 },
+  'llama-3.1-8b-instant':    { inputMicrocentsPerToken: 5,   outputMicrocentsPerToken: 8 },
+  'llama3-70b-8192':         { inputMicrocentsPerToken: 59,  outputMicrocentsPerToken: 79 },
+  'openai/gpt-oss-20b':      { inputMicrocentsPerToken: 0,   outputMicrocentsPerToken: 0 },
 }
 
 export interface TokenUsage {
@@ -22,7 +23,7 @@ export function calculateCost(
   promptTokens: number,
   completionTokens: number,
 ): number {
-  const pricing = MODEL_PRICING[model] ?? MODEL_PRICING['gpt-4o-mini']!
+  const pricing = MODEL_PRICING[model] ?? { inputMicrocentsPerToken: 0, outputMicrocentsPerToken: 0 }
   return (
     Math.round(promptTokens * pricing.inputMicrocentsPerToken / 1_000_000) +
     Math.round(completionTokens * pricing.outputMicrocentsPerToken / 1_000_000)
